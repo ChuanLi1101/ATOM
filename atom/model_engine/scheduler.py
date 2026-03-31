@@ -436,7 +436,11 @@ class Scheduler:
 
         # decode
         num_seqs_decode = 0
+        num_decode_tokens = 0
+        tokens_per_decode_seq = self.mtp_k + 1
         while self.running and num_seqs_decode < self.max_num_seqs:
+            if num_decode_tokens + tokens_per_decode_seq > self.max_num_batched_tokens:
+                break
             seq = self.running.popleft()
             while not self.block_manager.can_append(seq, self.mtp_k + 1):
                 if self.running:
@@ -449,6 +453,7 @@ class Scheduler:
                     scheduled_spec_decode_tokens[seq.id] = seq.spec_token_ids
                 num_seqs_decode += 1
                 num_new_tokens = self.mtp_k + 1
+                num_decode_tokens += num_new_tokens
                 self.block_manager.may_append(seq, num_new_tokens)
                 scheduled_seqs[seq.id] = seq
                 seq.type = SequenceType.DECODE
